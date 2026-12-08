@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Spring AI · Mistral</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+        textarea, input[type=text] { width: 100%; font: inherit; padding: .5rem; box-sizing: border-box; }
+        textarea { min-height: 8rem; }
+        button { margin-top: .5rem; padding: .5rem 1.25rem; font: inherit; cursor: pointer; }
+        button:disabled { cursor: wait; opacity: .6; }
+        section { margin-bottom: 2rem; }
+        .files { display: flex; gap: 1rem; margin-top: .5rem; }
+        .files label { flex: 1; display: flex; flex-direction: column; gap: .25rem; }
+        .error { color: #b00020; background: #fde7ea; padding: .75rem; border-radius: 4px; }
+        .images { display: flex; gap: 1rem; margin-top: 1.5rem; }
+        .images figure { flex: 1; margin: 0; text-align: center; }
+        .images img { max-width: 100%; border: 1px solid #ccc; border-radius: 4px; }
+        .answer { margin-top: 1.5rem; border-top: 1px solid #ddd; padding-top: 1rem; }
+        .answer pre { background: #f4f4f4; padding: .75rem; overflow-x: auto; border-radius: 4px; }
+        .answer code { font-family: ui-monospace, monospace; }
+        .answer table { border-collapse: collapse; }
+        .answer th, .answer td { border: 1px solid #ccc; padding: .35rem .6rem; }
+    </style>
+</head>
+<body>
+<section>
+    <h1>Ask the model</h1>
+    <form method="post" th:action="@{/}" onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Thinking…';">
+        <textarea name="prompt" placeholder="Type your prompt…" required th:text="${prompt}"></textarea>
+        <button type="submit">Send</button>
+    </form>
+</section>
+
+<section>
+    <h2>Jeu des différences</h2>
+    <form method="post" th:action="@{/compare}" enctype="multipart/form-data" onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Comparing…';">
+        <input type="text" name="question" placeholder="Question (optional, default: find all the differences)" th:value="${question}">
+        <div class="files">
+            <label>Image A <input type="file" name="imageA" accept="image/png,image/jpeg" required></label>
+            <label>Image B <input type="file" name="imageB" accept="image/png,image/jpeg" required></label>
+        </div>
+        <button type="submit">Compare</button>
+    </form>
+</section>
+
+<p class="error" th:if="${error}" th:text="${error}"></p>
+
+<div class="images" th:if="${imageA}">
+    <figure><img th:src="${imageA}" alt="Image A"><figcaption>A</figcaption></figure>
+    <figure><img th:src="${imageB}" alt="Image B"><figcaption>B</figcaption></figure>
+</div>
+
+<!-- utext is safe here: MarkdownConverter escapes raw HTML and sanitizes URLs in the model output. -->
+<div class="answer" th:if="${html}" th:utext="${html}"></div>
+</body>
+</html>
