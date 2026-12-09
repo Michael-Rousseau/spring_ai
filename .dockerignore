@@ -1,0 +1,9 @@
+# Secrets are passed at run time by compose (env_file), never baked into an image.
+.env
+data/
+target/
+.git/
+.idea/
+.vscode/
+*.iml
+docs/

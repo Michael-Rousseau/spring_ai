@@ -22,11 +22,18 @@ L'interface web (`http://localhost:8080`) est une page unique qui consomme la m�
 
 ## Démarrage
 
-Prérequis : JDK 25 ou plus récent, une clé d'API [Mistral](https://console.mistral.ai/).
+Prérequis : JDK 25 ou plus récent (ou Docker), une clé d'API [Mistral](https://console.mistral.ai/).
 
 ```bash
 cp .env.example .env          # puis renseigner MISTRAL_API_KEY dans .env
 ./mvnw spring-boot:run
+```
+
+Ou avec Docker, sans JDK :
+
+```bash
+cp .env.example .env          # puis renseigner MISTRAL_API_KEY dans .env
+docker compose up --build
 ```
 
 | URL | |
@@ -42,8 +49,17 @@ cp .env.example .env          # puis renseigner MISTRAL_API_KEY dans .env
 |---|---|---|
 | `MISTRAL_API_KEY` | Clé d'API Mistral | obligatoire |
 | `MISTRAL_MODEL` | Modèle Mistral, qui doit accepter les images | `mistral-small-latest` |
+| `ITADAKI_PORT` | Docker uniquement : port de l'application sur la machine | `8080` |
 
 `.env` est lu par Spring Boot (`spring.config.import`) depuis le répertoire de lancement et n'est pas versionné. La base H2 est stockée dans `./data/` (non versionné) : l'historique survit aux redémarrages, comme les sessions HTTP (cookie `SESSION`, valable 30 jours).
+
+### Docker
+
+- **Image** ([`Dockerfile`](Dockerfile)) en deux étapes : compilation avec le Maven Wrapper (JDK 25), puis une image avec le seul JRE 25, lancée par un utilisateur non root. Les tests ne sont pas rejoués à la construction (`./mvnw test`).
+- **Clé d'API** : [`compose.yaml`](compose.yaml) la lit dans `.env` au démarrage du conteneur ; `.env` n'est jamais copié dans l'image (`.dockerignore`).
+- **Données** : la base H2 (repas, photos, analyses, sessions) est dans le volume `itadaki-data`. Elle survit à `docker compose down`, pas à `docker compose down -v`.
+- **Port** : ouvert sur `127.0.0.1` seulement, car la console H2 exécute n'importe quelle requête SQL. Dans le conteneur, la console voit les requêtes arriver de la passerelle Docker : `compose.yaml` l'autorise donc à les accepter (`SPRING_H2_CONSOLE_SETTINGS_WEBALLOWOTHERS`).
+- **Derrière un VPN d'entreprise qui inspecte le HTTPS**, la construction échoue au téléchargement de Maven (`PKIX path building failed`) : le conteneur ne connaît pas le certificat du VPN. Construire l'image VPN coupé.
 
 ## API
 

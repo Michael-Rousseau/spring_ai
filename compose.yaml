@@ -1,0 +1,20 @@
+# docker compose up --build    then open http://localhost:8080
+services:
+  itadaki:
+    build: .
+    image: itadaki
+    # MISTRAL_API_KEY (and the optional MISTRAL_MODEL) are read when the container starts,
+    # never copied into the image (.dockerignore excludes .env).
+    env_file: .env
+    environment:
+      # Docker forwards requests from its network gateway, which the H2 console rejects as remote.
+      SPRING_H2_CONSOLE_SETTINGS_WEBALLOWOTHERS: "true"
+    ports:
+      # Localhost only: the H2 console runs any SQL and must not be reachable from the network.
+      - "127.0.0.1:${ITADAKI_PORT:-8080}:8080"
+    volumes:
+      # H2 database (meals, photos, analyses, sessions): survives "docker compose down", not "down -v".
+      - itadaki-data:/app/data
+
+volumes:
+  itadaki-data:
