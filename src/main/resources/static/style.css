@@ -1,0 +1,247 @@
+:root {
+    --bg: #faf6f0;
+    --card: rgba(255, 255, 255, 0.9);
+    --ink: #2b2622;
+    --muted: #8a8079;
+    --line: #ece4da;
+    --accent: #d9481e;
+    --accent-dark: #b33a16;
+    --carbs: #f0a830;
+    --fat: #d9481e;
+    --protein: #3f8f5f;
+    --radius: 14px;
+}
+
+* { box-sizing: border-box; }
+
+/* Class rules that set display (grid, block) would otherwise beat the browser's [hidden] rule. */
+[hidden] { display: none !important; }
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+}
+
+.kanji-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+
+.kanji-backdrop span {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    font-size: var(--size);
+    line-height: 1;
+    transform: rotate(var(--turn));
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    color: var(--accent);
+    opacity: 0.07;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 0.5rem;
+}
+
+header h1 { margin: 0; font-size: 2rem; letter-spacing: 0.02em; }
+header .jp { color: var(--accent); font-weight: 400; margin-left: 0.35rem; }
+header p { margin: 0.2rem 0 0; color: var(--muted); }
+header nav a { color: var(--accent-dark); font-weight: 600; text-decoration: none; }
+
+main {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 1rem;
+    display: grid;
+    gap: 1.25rem;
+}
+
+.card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 1px 3px rgba(43, 38, 34, 0.05);
+    backdrop-filter: blur(3px);
+}
+
+h2 { margin: 0 0 0.75rem; font-size: 1.3rem; }
+h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+
+label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.9rem; color: var(--muted); }
+
+input, textarea {
+    font: inherit;
+    color: var(--ink);
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+}
+
+textarea { min-height: 5rem; resize: vertical; }
+
+button {
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+}
+
+button:hover { border-color: var(--accent); }
+button:disabled { cursor: wait; opacity: 0.6; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.primary:hover { background: var(--accent-dark); }
+button.danger { color: var(--accent-dark); }
+
+.row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-top: 0.75rem; }
+.row label { flex: 1; min-width: 9rem; }
+
+.dropzone {
+    border: 2px dashed var(--line);
+    border-radius: var(--radius);
+    min-height: 9rem;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 1rem;
+    text-align: center;
+    position: relative;
+}
+
+.dropzone:hover { border-color: var(--accent); }
+.dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.dropzone img { max-height: 14rem; max-width: 100%; border-radius: 10px; }
+
+.meal-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; }
+#meal-photo { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); background: var(--line); }
+
+.meta { margin: 0; color: var(--muted); font-size: 0.85rem; }
+#meal-dish { margin: 0.3rem 0 0; font-size: 1.6rem; }
+.kcal { margin: 0.2rem 0 0.8rem; font-size: 1.1rem; color: var(--muted); }
+.kcal strong { font-size: 2.2rem; color: var(--ink); }
+
+.badge {
+    display: inline-block;
+    padding: 0.1rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #f3ede6;
+    color: var(--muted);
+}
+
+.badge[data-source="AI_REANALYSIS"] { background: #fdeee0; color: #b8650f; }
+.badge[data-source="USER_CORRECTION"] { background: #e6f3ea; color: var(--protein); }
+
+.macros { display: grid; gap: 0.5rem; }
+.macro { display: grid; grid-template-columns: 6rem 4.5rem 1fr 6.5rem; align-items: center; gap: 0.6rem; font-size: 0.9rem; }
+.macro-value { font-weight: 600; text-align: right; }
+.macro-share { color: var(--muted); font-size: 0.8rem; }
+.bar { height: 0.55rem; background: #f3ede6; border-radius: 999px; overflow: hidden; }
+.fill { height: 100%; border-radius: 999px; }
+.macro.carbs .fill { background: var(--carbs); }
+.macro.fat .fill { background: var(--fat); }
+.macro.protein .fill { background: var(--protein); }
+
+.ingredients { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.25rem; }
+.ingredients li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 0.2rem 0; }
+
+.hint { font-style: italic; color: #b8650f; margin: 0.5rem 0 0; }
+.muted { color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.subform { display: grid; gap: 0.75rem; margin-top: 1rem; padding: 1rem; background: var(--bg); border-radius: var(--radius); }
+
+details { margin-top: 1.25rem; }
+summary { cursor: pointer; color: var(--muted); }
+.analyses { padding-left: 1.2rem; display: grid; gap: 0.6rem; }
+.analyses p { margin: 0.1rem 0; }
+
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.75rem; }
+.tile { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; padding: 0.9rem 1rem; background: var(--bg); border-radius: var(--radius); }
+.tile h3 { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.tile p { margin: 0; }
+.tile-value { color: var(--muted); }
+.tile-value strong { font-size: 2rem; line-height: 1.1; color: var(--ink); }
+.tile-dish { font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
+.split { display: flex; height: 0.7rem; margin: 0.35rem 0 0.25rem; border-radius: 999px; overflow: hidden; background: var(--line); }
+.split-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; font-size: 0.85rem; }
+.split-legend li { display: grid; grid-template-columns: 0.6rem 1fr auto auto; align-items: center; gap: 0.45rem; white-space: nowrap; }
+.split-legend .reference { min-width: 6.2rem; font-size: 0.75rem; text-align: right; }
+.dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; }
+.split .carbs, .dot.carbs { background: var(--carbs); }
+.split .fat, .dot.fat { background: var(--fat); }
+.split .protein, .dot.protein { background: var(--protein); }
+.off { color: var(--accent-dark); }
+.source { margin: 0; font-size: 0.75rem; }
+.summary-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; margin-top: 0.75rem; }
+.goal-form { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; }
+.goal-form label { display: inline; }
+.goal-form input { width: 6.5rem; padding: 0.3rem 0.5rem; }
+.goal-form button { padding: 0.3rem 0.9rem; }
+.progress { height: 0.5rem; border-radius: 999px; overflow: hidden; background: var(--line); }
+.progress .fill { background: var(--protein); }
+.progress.over .fill { background: var(--accent); }
+.toggle { display: flex; gap: 0.3rem; }
+.toggle button.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+#chart { width: 100%; height: auto; margin-top: 0.5rem; }
+#chart .axis { stroke: var(--line); stroke-width: 1; }
+#chart .bar-kcal { fill: var(--accent); }
+#chart .bar-value { fill: var(--ink); font-size: 12px; text-anchor: middle; }
+#chart .bar-label { fill: var(--muted); font-size: 12px; text-anchor: middle; }
+#chart .goal-line { stroke: var(--protein); stroke-width: 1.5; stroke-dasharray: 6 4; }
+#chart .goal-label { fill: var(--protein); font-size: 11px; text-anchor: end; }
+.summary { color: var(--muted); margin: 0.5rem 0 0; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; }
+.meal-card { padding: 0; border-radius: var(--radius); overflow: hidden; text-align: left; display: flex; flex-direction: column; }
+.meal-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--line); }
+.meal-card-body { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.6rem 0.8rem 0.8rem; font-size: 0.9rem; }
+.kcal-chip { color: var(--accent-dark); font-weight: 600; }
+#history-more { margin: 1rem auto 0; display: block; }
+.empty { color: var(--muted); }
+
+#toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: #fff;
+    padding: 0.7rem 1.2rem;
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    max-width: 90vw;
+}
+
+#toast.error { background: var(--accent-dark); }
+
+/* The calorie split legend needs more room than the single-number tiles. */
+@media (min-width: 960px) {
+    .tiles { grid-template-columns: 1fr 1fr 1.45fr 1fr; }
+}
+
+@media (max-width: 720px) {
+    .meal-layout { grid-template-columns: 1fr; }
+    .macro { grid-template-columns: 5.5rem 4rem 1fr; }
+    .macro-share { display: none; }
+}

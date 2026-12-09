@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Itadaki · いただき</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="kanji-backdrop" aria-hidden="true">
+    <span style="--x: 2%; --y: 4%; --size: 15rem; --turn: -8deg">食</span>
+    <span style="--x: 84%; --y: 2%; --size: 9rem; --turn: 10deg">米</span>
+    <span style="--x: 88%; --y: 30%; --size: 13rem; --turn: -4deg">菜</span>
+    <span style="--x: -2%; --y: 38%; --size: 11rem; --turn: 6deg">魚</span>
+    <span style="--x: 80%; --y: 58%; --size: 10rem; --turn: 12deg">味</span>
+    <span style="--x: 4%; --y: 70%; --size: 14rem; --turn: -10deg">茶</span>
+    <span style="--x: 46%; --y: 82%; --size: 9rem; --turn: 4deg">飯</span>
+    <span style="--x: 86%; --y: 84%; --size: 12rem; --turn: -6deg">健</span>
+</div>
+<header>
+    <div class="brand">
+        <h1>Itadaki <span class="jp">いただき</span></h1>
+        <p>Photographiez votre assiette : l'IA reconnaît le plat et estime ce qu'il apporte.</p>
+    </div>
+    <nav><a href="/swagger-ui.html">API · Swagger</a></nav>
+</header>
+
+<main>
+    <section id="summary" class="card">
+        <div class="section-head">
+            <h2>Résumé</h2>
+            <p id="summary-period" class="meta"></p>
+        </div>
+        <div class="tiles">
+            <article class="tile">
+                <h3>Aujourd'hui</h3>
+                <p class="tile-value"><strong id="today-kcal">0</strong> <span id="today-goal"></span>kcal</p>
+                <div id="today-progress" class="progress" hidden><div class="fill"></div></div>
+                <p id="today-detail" class="muted"></p>
+            </article>
+            <article class="tile">
+                <h3>Moyenne par jour</h3>
+                <p class="tile-value"><strong id="average-kcal">—</strong> kcal</p>
+                <p id="average-detail" class="muted"></p>
+            </article>
+            <article class="tile">
+                <h3>Origine des calories</h3>
+                <div id="calorie-split" class="split" role="img"></div>
+                <ul id="calorie-legend" class="split-legend"></ul>
+            </article>
+            <article class="tile">
+                <h3>Plat le plus fréquent</h3>
+                <p id="favorite-dish" class="tile-dish">—</p>
+                <p id="favorite-detail" class="muted"></p>
+            </article>
+        </div>
+        <div class="summary-footer">
+            <p class="meta source">Repères : apports conseillés pour un adulte en part des calories (ANSES, 2016).</p>
+            <form id="goal-form" class="goal-form">
+                <label for="goal-input">Objectif quotidien</label>
+                <input id="goal-input" name="goal" type="number" min="500" max="10000" step="50" placeholder="ex. 2000">
+                <span class="muted">kcal</span>
+                <button type="submit">Enregistrer</button>
+            </form>
+        </div>
+    </section>
+
+    <section id="upload" class="card">
+        <h2>Nouveau repas</h2>
+        <form id="upload-form">
+            <label class="dropzone">
+                <input type="file" name="photo" accept="image/jpeg,image/png" required>
+                <img id="upload-preview" alt="Aperçu de la photo" hidden>
+                <span id="upload-hint">Choisir une photo de l'assiette (JPEG ou PNG, 20 Mo max)</span>
+            </label>
+            <div class="row">
+                <label>Repas du
+                    <input type="datetime-local" name="eatenAt">
+                </label>
+                <button type="submit" class="primary">Analyser</button>
+            </div>
+        </form>
+    </section>
+
+    <section id="meal" class="card" hidden>
+        <div class="meal-layout">
+            <img id="meal-photo" alt="Photo du repas">
+            <div class="meal-info">
+                <p class="meta"><span id="meal-source" class="badge"></span> <span id="meal-date"></span></p>
+                <h2 id="meal-dish"></h2>
+                <p class="kcal"><strong id="meal-kcal"></strong> kcal</p>
+                <div id="meal-macros" class="macros"></div>
+                <h3>Ingrédients estimés</h3>
+                <ul id="meal-ingredients" class="ingredients"></ul>
+                <p id="meal-hint" class="hint" hidden></p>
+                <div class="actions">
+                    <button type="button" id="btn-wrong">Ce n'est pas ça</button>
+                    <button type="button" id="btn-edit">Corriger moi-même</button>
+                    <button type="button" id="btn-delete" class="danger">Supprimer</button>
+                </div>
+
+                <form id="reanalysis-form" class="subform" hidden>
+                    <label>Qu'est-ce qui est faux ?
+                        <textarea name="hint" maxlength="1000" required
+                                  placeholder="Ex. : ce n'est pas du poulet mais du tofu, et le riz est complet"></textarea>
+                    </label>
+                    <button type="submit" class="primary">Relancer l'analyse</button>
+                </form>
+
+                <form id="correction-form" class="subform" hidden>
+                    <label>Nom du plat <input name="dishName" maxlength="255" required></label>
+                    <div class="row">
+                        <label>Glucides (g) <input name="carbsGrams" type="number" min="0" max="10000" step="0.1" required></label>
+                        <label>Lipides (g) <input name="fatGrams" type="number" min="0" max="10000" step="0.1" required></label>
+                        <label>Protéines (g) <input name="proteinGrams" type="number" min="0" max="10000" step="0.1" required></label>
+                    </div>
+                    <button type="submit" class="primary">Enregistrer la correction</button>
+                </form>
+            </div>
+        </div>
+        <details>
+            <summary>Toutes les analyses de ce repas (<span id="analysis-count"></span>)</summary>
+            <ol id="analysis-list" class="analyses"></ol>
+        </details>
+    </section>
+
+    <section id="stats" class="card">
+        <div class="section-head">
+            <h2>Mon évolution</h2>
+            <div class="toggle" role="group" aria-label="Période">
+                <button type="button" data-days="7" class="active">7 jours</button>
+                <button type="button" data-days="30">30 jours</button>
+            </div>
+        </div>
+        <svg id="chart" viewBox="0 0 720 240" role="img" aria-label="Calories par jour"></svg>
+        <p id="stats-summary" class="summary"></p>
+    </section>
+
+    <section id="history" class="card">
+        <h2>Historique</h2>
+        <p id="history-empty" class="empty" hidden>Aucun repas pour l'instant : commencez par photographier une assiette.</p>
+        <div id="history-grid" class="grid"></div>
+        <button type="button" id="history-more" hidden>Voir plus</button>
+    </section>
+</main>
+
+<div id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

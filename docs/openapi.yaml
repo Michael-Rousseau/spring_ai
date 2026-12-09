@@ -1,0 +1,590 @@
+openapi: 3.1.0
+info:
+  title: Itadaki API
+  description: |-
+    POC d'application de nutrition (EPITA, équipe babyfoot).
+    Téléversez la photo d'une assiette : l'IA (Mistral, via Spring AI) nomme le plat, liste les ingrédients
+    et estime glucides, lipides et protéines. Les calories sont calculées par l'application
+    (4 kcal/g de glucides et de protéines, 9 kcal/g de lipides).
+    L'utilisateur peut demander une nouvelle analyse avec une indication, ou corriger les valeurs lui-même ;
+    toutes les analyses sont conservées dans l'historique.
+  version: v1
+servers:
+- url: /
+  description: Serveur courant
+tags:
+- name: Préférences
+  description: "Réglages propres à chaque navigateur, gardés dans sa session HTTP.\
+    \ Spring Session JDBC stocke les sessions dans H2 (tables SPRING_SESSION et SPRING_SESSION_ATTRIBUTES)\
+    \ : elles survivent au redémarrage de l'application."
+- name: Repas
+  description: "Analyse des photos d'assiette, corrections et historique"
+- name: Statistiques
+  description: Évolution de la consommation
+paths:
+  /api/preferences:
+    get:
+      tags:
+      - Préférences
+      summary: Préférences de ce navigateur
+      description: "Lit la session sans en créer : un navigateur sans session n'a\
+        \ pas d'objectif."
+      operationId: getPreferences
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Preferences"
+    put:
+      tags:
+      - Préférences
+      summary: Enregistrer les préférences
+      description: Remplace les préférences de ce navigateur ; `dailyKilocalorieGoal`
+        à `null` retire l'objectif. Crée la session et son cookie `SESSION` si besoin.
+      operationId: savePreferences
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Preferences"
+        required: true
+      responses:
+        "200":
+          description: Préférences enregistrées
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Preferences"
+        "400":
+          description: Objectif hors de 500 à 10 000 kcal
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /api/meals:
+    get:
+      tags:
+      - Repas
+      summary: "Historique des repas, du plus récent au plus ancien"
+      operationId: history
+      parameters:
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      - name: sort
+        in: query
+        description: "Sorting criteria in the format: property,(asc|desc). Default\
+          \ sort order is ascending. Multiple sort criteria are supported."
+        required: false
+        schema:
+          type: array
+          default:
+          - "eatenAt,DESC"
+          items:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PagedModelMealSummary"
+    post:
+      tags:
+      - Repas
+      summary: Téléverser la photo d'une assiette et l'analyser
+      description: "L'IA nomme le plat, liste les ingrédients et estime les macronutriments\
+        \ ; les calories sont calculées à partir des macronutriments."
+      operationId: upload
+      parameters:
+      - name: eatenAt
+        in: query
+        description: "Date et heure du repas (ISO 8601). Par défaut : maintenant."
+        required: false
+        schema:
+          type: string
+          format: date-time
+        example: 2026-12-08T12:30:00
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                photo:
+                  type: string
+                  format: binary
+                  description: "Photo de l'assiette (JPEG ou PNG, 20 Mo max)"
+              required:
+              - photo
+      responses:
+        "201":
+          description: Repas créé avec sa première analyse
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MealDetails"
+        "415":
+          description: Photo absente ou format autre que JPEG/PNG
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "502":
+          description: Le modèle d'IA n'a pas répondu ou a répondu de façon invalide
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /api/meals/{id}/reanalysis:
+    post:
+      tags:
+      - Repas
+      summary: Signaler une erreur et relancer l'analyse avec une indication
+      description: "La photo, l'analyse actuelle et l'indication sont renvoyées au\
+        \ modèle. La nouvelle analyse devient l'analyse actuelle ; l'ancienne reste\
+        \ dans l'historique."
+      operationId: reanalyze
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReanalysisRequest"
+        required: true
+      responses:
+        "502":
+          description: Le modèle d'IA n'a pas répondu ou a répondu de façon invalide
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /api/meals/{id}/corrections:
+    post:
+      tags:
+      - Repas
+      summary: Corriger soi-même l'estimation
+      description: Enregistre les valeurs saisies comme nouvelle analyse actuelle
+        ; les calories sont recalculées.
+      operationId: correct
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CorrectionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MealDetails"
+  /api/stats/summary:
+    get:
+      tags:
+      - Statistiques
+      summary: "Résumé : aujourd'hui et les derniers jours"
+      description: "Sur les `days` derniers jours, aujourd'hui inclus : nombre de\
+        \ repas, calories et macronutriments cumulés, moyenne de calories par jour\
+        \ ayant au moins un repas (un jour sans photo n'est pas compté comme un jour\
+        \ de jeûne) et plat le plus fréquent, `null` si aucun plat n'a été mangé deux\
+        \ fois. `today` détaille la journée en cours."
+      operationId: summary
+      parameters:
+      - name: days
+        in: query
+        description: "Nombre de jours de la période, aujourd'hui inclus (1 à 366).\
+          \ Par défaut : 7."
+        required: false
+        schema:
+          type: integer
+          format: int32
+        example: 7
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/NutritionSummary"
+  /api/stats/daily:
+    get:
+      tags:
+      - Statistiques
+      summary: Calories et macronutriments par jour
+      description: "Un élément par jour de la période, y compris les jours sans repas\
+        \ (à 0). Chaque repas compte pour son analyse actuelle."
+      operationId: daily
+      parameters:
+      - name: from
+        in: query
+        description: "Premier jour inclus. Par défaut : 6 jours avant `to`."
+        required: false
+        schema:
+          type: string
+          format: date
+        example: 2026-12-01
+      - name: to
+        in: query
+        description: "Dernier jour inclus. Par défaut : aujourd'hui."
+        required: false
+        schema:
+          type: string
+          format: date
+        example: 2026-12-07
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DailyIntake"
+  /api/meals/{id}:
+    get:
+      tags:
+      - Repas
+      summary: Détail d'un repas avec toutes ses analyses
+      operationId: details
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "404":
+          description: Repas introuvable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    delete:
+      tags:
+      - Repas
+      summary: "Supprimer un repas, sa photo et ses analyses"
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: Repas supprimé
+  /api/meals/{id}/photo:
+    get:
+      tags:
+      - Repas
+      summary: Photo du repas
+      operationId: photo
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            image/jpeg: {}
+            image/png: {}
+components:
+  schemas:
+    Preferences:
+      type: object
+      properties:
+        dailyKilocalorieGoal:
+          type: integer
+          format: int32
+          description: "Objectif de calories par jour ; `null` : pas d'objectif."
+          example: 2000
+          maximum: 10000
+          minimum: 500
+    ProblemDetail:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        properties:
+          type: object
+          additionalProperties: {}
+    AnalysisView:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        source:
+          type: string
+          enum:
+          - AI_ANALYSIS
+          - AI_REANALYSIS
+          - USER_CORRECTION
+        dishName:
+          type: string
+        ingredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/IngredientView"
+        carbsGrams:
+          type: number
+        fatGrams:
+          type: number
+        proteinGrams:
+          type: number
+        kilocalories:
+          type: integer
+          format: int32
+        userHint:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    IngredientView:
+      type: object
+      properties:
+        name:
+          type: string
+        grams:
+          type: integer
+          format: int32
+    MealDetails:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        eatenAt:
+          type: string
+          format: date-time
+        current:
+          $ref: "#/components/schemas/AnalysisView"
+        analyses:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalysisView"
+    ReanalysisRequest:
+      type: object
+      properties:
+        hint:
+          type: string
+          description: "Ce qui était faux dans l'analyse, en langage naturel"
+          example: "Ce n'est pas du poulet mais du tofu, et il y a du riz complet"
+          maxLength: 1000
+          minLength: 0
+      required:
+      - hint
+    CorrectionRequest:
+      type: object
+      properties:
+        dishName:
+          type: string
+          example: Poulet basquaise
+          maxLength: 255
+          minLength: 0
+        carbsGrams:
+          type: number
+          description: Glucides en grammes
+          example: 45.0
+          maximum: 10000
+          minimum: 0
+        fatGrams:
+          type: number
+          description: Lipides en grammes
+          example: 18.5
+          maximum: 10000
+          minimum: 0
+        proteinGrams:
+          type: number
+          description: Protéines en grammes
+          example: 32.0
+          maximum: 10000
+          minimum: 0
+        ingredients:
+          type: array
+          description: "Ingrédients corrigés. Absent : les ingrédients de l'analyse\
+            \ actuelle sont conservés."
+          items:
+            $ref: "#/components/schemas/IngredientRequest"
+          maxItems: 50
+          minItems: 0
+      required:
+      - carbsGrams
+      - dishName
+      - fatGrams
+      - proteinGrams
+    IngredientRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Riz basmati
+          maxLength: 255
+          minLength: 0
+        grams:
+          type: integer
+          format: int32
+          description: Poids en grammes
+          example: 150
+          minimum: 0
+      required:
+      - name
+    DailyIntake:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        mealCount:
+          type: integer
+          format: int32
+        kilocalories:
+          type: integer
+          format: int32
+        carbsGrams:
+          type: number
+        fatGrams:
+          type: number
+        proteinGrams:
+          type: number
+    FavoriteDish:
+      type: object
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+          format: int32
+    NutritionSummary:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        today:
+          $ref: "#/components/schemas/DailyIntake"
+        mealCount:
+          type: integer
+          format: int32
+        daysWithMeals:
+          type: integer
+          format: int32
+        kilocalories:
+          type: integer
+          format: int32
+        averageDailyKilocalories:
+          type: integer
+          format: int32
+        carbsGrams:
+          type: number
+        fatGrams:
+          type: number
+        proteinGrams:
+          type: number
+        favoriteDish:
+          $ref: "#/components/schemas/FavoriteDish"
+    MealSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        eatenAt:
+          type: string
+          format: date-time
+        dishName:
+          type: string
+        kilocalories:
+          type: integer
+          format: int32
+        carbsGrams:
+          type: number
+        fatGrams:
+          type: number
+        proteinGrams:
+          type: number
+        analysisCount:
+          type: integer
+          format: int32
+    PageMetadata:
+      type: object
+      properties:
+        size:
+          type: integer
+          format: int64
+        number:
+          type: integer
+          format: int64
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int64
+      required:
+      - number
+      - size
+      - totalElements
+      - totalPages
+    PagedModelMealSummary:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/MealSummary"
+        page:
+          $ref: "#/components/schemas/PageMetadata"
+      required:
+      - content
+      - page
