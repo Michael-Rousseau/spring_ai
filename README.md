@@ -48,7 +48,7 @@ docker compose up --build
 | Variable (`.env` ou environnement) | Rôle | Défaut |
 |---|---|---|
 | `MISTRAL_API_KEY` | Clé d'API Mistral | obligatoire |
-| `MISTRAL_MODEL` | Modèle Mistral, qui doit accepter les images | `mistral-small-latest` |
+| `MISTRAL_MODEL` | Modèle Mistral, qui doit accepter les images | `mistral-medium-latest` |
 | `ITADAKI_PORT` | Docker uniquement : port de l'application sur la machine | `8080` |
 
 `.env` est lu par Spring Boot (`spring.config.import`) depuis le répertoire de lancement et n'est pas versionné. La base H2 est stockée dans `./data/` (non versionné) : l'historique survit aux redémarrages, comme les sessions HTTP (cookie `SESSION`, valable 30 jours).
